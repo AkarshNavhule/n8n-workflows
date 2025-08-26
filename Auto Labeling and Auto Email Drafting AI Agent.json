@@ -1,0 +1,648 @@
+{
+  "name": "email label and draft agent",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "getAll",
+        "limit": 1,
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -1424,
+        -384
+      ],
+      "id": "22184bca-4bef-4a5a-95dd-5d7923eb0343",
+      "name": "Get many messages",
+      "webhookId": "58a8baf1-29fc-49d6-a19d-7c0213753d2b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "bOpKLCxMxdnyNEO9",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1648,
+        -384
+      ],
+      "id": "9899a442-2770-4633-9292-024f3c83ecd7",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Labels to check against\nconst myLabels = [\n  \"bills\",\n  \"customer_support\",\n  \"stocks\",\n  \"spams\",\n  \"respond_to\",\n  \"promo\",\n  \"personal\",\n  \"software\",\n];\n\n// Read the new structure: one item with a `data` array\nconst root = $input.first().json;\nconst messages = Array.isArray(root.data) ? root.data : [];\n\n// Map each message to one n8n item\nconst out = messages.map(msg => {\n  const labels = Array.isArray(msg.labels) ? msg.labels : [];\n  const gmailLabelNames = new Set(labels.map(l => l.name));\n  const exists = myLabels.some(l => gmailLabelNames.has(l));\n\n  return {\n    json: {\n      exists: String(exists),         // \"true\" | \"false\"\n      threadId: msg.threadId || \"\",\n      id: msg.id || \"\",\n      subjectLine: msg.Subject || \"\",\n      body: msg.snippet || \"\",\n      from: msg.From || \"\",\n      to: msg.To || \"\",\n      labels: labels.map(l => l.name), // optional: keep names for downstream logic\n    },\n  };\n});\n\nreturn out;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -992,
+        -384
+      ],
+      "id": "92160a58-492e-4a03-a83c-081e051bb668",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        -1200,
+        -384
+      ],
+      "id": "dfc5cb41-22a2-4c69-a298-69d9715d3ae7",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        -1648,
+        -160
+      ],
+      "id": "f48a1d43-28c5-4e46-8326-79399a0582c6",
+      "name": "Aggregate1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5-nano",
+          "mode": "list",
+          "cachedResultName": "gpt-5-nano"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -1456,
+        144
+      ],
+      "id": "f003ef48-8a0e-4f6e-a8e7-06328e29ac72",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "399QHVtJeOBvmO8u",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c898735d-d79b-4c4a-8f2a-6d68d86913ab",
+              "name": "threadId",
+              "value": "={{ $json.threadId }}",
+              "type": "string"
+            },
+            {
+              "id": "8b110807-e0f5-4c31-acf5-cc947a536b31",
+              "name": "id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "6fcee6e7-82fc-4434-b680-66c2d150c517",
+              "name": "subjectLine",
+              "value": "={{ $json.subjectLine }}",
+              "type": "string"
+            },
+            {
+              "id": "6d9ec7d2-a15f-4c36-82a8-05f7f42ff551",
+              "name": "from",
+              "value": "={{ $json.from }}",
+              "type": "string"
+            },
+            {
+              "id": "6cdb7467-d24c-4cb5-9467-fa417dc34c1a",
+              "name": "body",
+              "value": "={{ $json.body }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -528,
+        -368
+      ],
+      "id": "d21af999-f707-4996-be8c-d554efe5d27b",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "[{\n  \"label\": \"one of the labels above\",\n  \"confidence\": \"high | medium | low\",\n   \"threadId\":\"\",\n   \"id\":\"\",\n    \"subject\":\"\",\n    \"body\":\"\",\n   \"from\":\"\"\n },{}]"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -1312,
+        80
+      ],
+      "id": "a11ae632-641f-4346-8465-12c17e0ba6ce",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an intelligent email classification assistant.  \nYour task is to read an email's subject and body, then assign it to exactly one of the following Gmail labels:  \n\n1. bills → utility bills, invoices, receipts, financial transactions  \n2. customer_support → support tickets, complaints, troubleshooting requests, helpdesk emails  \n3. stocks → emails related to stock market, trading, investments, financial news  \n4. spams → unwanted promotional content, scams, irrelevant cold emails  \n5. respond_to → important emails that require a reply or follow-up action  \n6. promo → advertisements, offers, discounts, sales promotions, newsletters  \n7. personal → personal communication, friends, family, non-business conversations  \n8. software → emails about software tools, updates, licenses, bugs, or IT-related info  \n\n mail list  info:\n {{ JSON.stringify($('Aggregate1').item.json.data) }}\n\n📌 Rules:\n- Always choose only **one label** from the list above.  \n- If unsure, choose the **most relevant category**.  \n- Output must always be a JSON object with this exact structure for each email :\n\n[{\n  \"label\": \"one of the labels above\",\n  \"confidence\": \"high | medium | low\",\n   \"threadId\":\"\",\n   \"id\":,\n    \"subject\":,\n    \"body\":,\n    \"from\":,\n },\n{},\n]\n",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -1456,
+        -160
+      ],
+      "id": "ca7502a4-e338-44d3-b664-4b90a5f97d85",
+      "name": "Email Labeling Agent"
+    },
+    {
+      "parameters": {
+        "resource": "label"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -1104,
+        -160
+      ],
+      "id": "07cde7cd-0520-4319-8fa6-4a1d275e11f9",
+      "name": "Get many labels",
+      "webhookId": "03e793c7-2a88-4466-9e9a-b19debab0ed2",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "bOpKLCxMxdnyNEO9",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Define target labels to filter\nconst targetLabels = [\n  \"bills\",\n  \"customer_support\", \n  \"stocks\",\n  \"spams\",\n  \"respond_to\",\n  \"promo\",\n  \"personal\",\n  \"software\"\n];\n\n// Filter Gmail labels from current input\nconst filteredGmailLabels = $input.all().filter(item => {\n  const labelName = item.json.name;\n  return targetLabels.includes(labelName);\n});\n\n// Get agent output\nconst agentOutput = $('Email Labeling Agent').first().json.output;\n\n// Create new items by matching labels\nconst matchedItems = [];\n\nagentOutput.forEach(agentItem => {\n  // Find matching Gmail label from filtered labels\n  const matchingGmailLabel = filteredGmailLabels.find(gmailLabel => \n    gmailLabel.json.name === agentItem.label\n  );\n  \n  if (matchingGmailLabel) {\n    matchedItems.push({\n      json: {\n        labelName: matchingGmailLabel.json.name,\n        labelId: matchingGmailLabel.json.id,\n        threadId: agentItem.threadId,\n        id: agentItem.id,\n        confidence: agentItem.confidence,\n        body: agentItem.body,\n        subject:agentItem.subject,\n        from : agentItem.from\n      },\n      pairedItem: 0\n    });\n  }\n});\n\nreturn matchedItems;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -896,
+        -160
+      ],
+      "id": "06f3f217-197d-49bd-8bdf-e694ca787145",
+      "name": "Code2"
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.id }}",
+        "labelIds": "={{ $json.labelId }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -672,
+        -160
+      ],
+      "id": "9a4179d2-4eb8-4078-84f0-0048b6a40b4f",
+      "name": "Add label to message1",
+      "webhookId": "429495dd-6b5a-4cb8-9711-0c2607245a9a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "bOpKLCxMxdnyNEO9",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1d521c91-129d-480c-8309-44162044f126",
+              "leftValue": "={{ $json.exists }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -784,
+        -384
+      ],
+      "id": "1b87b1d1-958a-41f8-89e1-0a91542dbd81",
+      "name": "If labeled or not"
+    },
+    {
+      "parameters": {
+        "content": "## Email Labeling Agent",
+        "height": 80,
+        "width": 262
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1712,
+        16
+      ],
+      "typeVersion": 1,
+      "id": "8ead95eb-a5b9-41d5-8ed6-8d0b86f0e9ce",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c4850d9a-2ff2-4c3c-a34d-c1f2ba99008d",
+              "leftValue": "={{ $('Code2').item.json.labelName }}",
+              "rightValue": "respond_to",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -464,
+        -160
+      ],
+      "id": "d0e55487-deae-48b0-9c24-19a3eef362e7",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "Use the tool to get the email message,subject, sender email,\n\nand create a draft messsage for asking detailed question and send the response in bellow format.\n\n \n\nHi ___,\nbody \n\n\nThanks and Regards\nAkarsh\n",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -1120,
+        32
+      ],
+      "id": "de5c89da-64c5-4532-94ab-043f73bac48f",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5-nano",
+          "mode": "list",
+          "cachedResultName": "gpt-5-nano"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -1232,
+        256
+      ],
+      "id": "ac7ce971-459c-4e2e-be92-e39193b1d9c6",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "399QHVtJeOBvmO8u",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "messageId": "={{ $json.id }}",
+        "simple": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Simplify', ``, 'boolean') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        -912,
+        256
+      ],
+      "id": "9c331d8e-950b-4de5-a7f7-bef1ab5cad1d",
+      "name": "Get a message in Gmail",
+      "webhookId": "6396acb4-025f-41a5-b9e0-722130809446",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "bOpKLCxMxdnyNEO9",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"body\":\"\",\n   \"subject\":\"\",\n   \"sender email\":\"\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -720,
+        256
+      ],
+      "id": "2b4d1875-3a0b-48aa-b55b-6f61cc055691",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "=RE: {{ $json.output.subject }}",
+        "message": "={{ $json.output.body }}",
+        "options": {
+          "replyTo": "={{ $json.output['sender email'] }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -768,
+        32
+      ],
+      "id": "07dccc78-2186-4709-bf4b-844df2fb8b60",
+      "name": "Create a draft",
+      "webhookId": "51b34092-9991-4ea8-93ca-b55339c1f553",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "bOpKLCxMxdnyNEO9",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Email Draft Agent\n",
+        "height": 80,
+        "width": 224
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        32
+      ],
+      "id": "aa88efd3-fcd0-4b21-8463-8232fa972472",
+      "name": "Sticky Note1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get many messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many messages": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "If labeled or not",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate1": {
+      "main": [
+        [
+          {
+            "node": "Email Labeling Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Email Labeling Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Aggregate1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Email Labeling Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Labeling Agent": {
+      "main": [
+        [
+          {
+            "node": "Get many labels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many labels": {
+      "main": [
+        [
+          {
+            "node": "Code2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code2": {
+      "main": [
+        [
+          {
+            "node": "Add label to message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add label to message1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If labeled or not": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Create a draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "9055172e-0426-499e-b6fb-b6392108125d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "70d8d15eae145cfc443942fd5c252c9bb97aa1f5daeeafc57c6ac2fb6fcbb1ae"
+  },
+  "id": "mzGLLODPzON2yHRL",
+  "tags": []
+}
