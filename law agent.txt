@@ -1,0 +1,883 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "has:attachment (Complaint OR contract OR filing)"
+        },
+        "options": {
+          "downloadAttachments": true
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -1152,
+        -368
+      ],
+      "id": "df79b7c9-ac8f-4781-a7e3-2913d5be8cb4",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GnZ6z4h4yYgoT9ND",
+          "name": "akarsh1 gmail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "=attachment_0",
+        "name": "={{ $json.headers.subject }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1_b-IqiX3w5dznLm4YvPJVDS-tzv9TMj5",
+          "mode": "list",
+          "cachedResultName": "Clients Attachments",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1_b-IqiX3w5dznLm4YvPJVDS-tzv9TMj5"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -944,
+        -368
+      ],
+      "id": "882f01f8-a4b3-4310-a53b-e9f6a5dd9363",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "wa9j86Qj5ktOw5QW",
+          "name": "Akarsh1 Drive"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -736,
+        -368
+      ],
+      "id": "2bbb8c2f-8483-4698-9178-4a1c74c7620d",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "wa9j86Qj5ktOw5QW",
+          "name": "Akarsh1 Drive"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        -528,
+        -368
+      ],
+      "id": "eac1e10c-10d0-4e17-a98b-b1b999279c9c",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-nano",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-NANO"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a senior legal analyst.\nYour jobs is to take legal documents and provide a thoughtful summary.\nInput:\nA single string containing all the text extracted from a PDF\nattachment: {{ $json.text }}\n\nDateReceived: {{ $now.format(\"YYYY-MM-DD\") }}\n\nTask:\nRead through the legal document text.\nFrom the text and metadata, extract and fill thesse fields: \n\n\nDateReceived (YYYY-MM-DD)\n\nSummary: a concise ~200-word\noverview of the document's facts and key takeaways\nKeyIssues: an array of the top 5 distinct legal issues or risk points identified\nDeadline: Caluclate deadline based on filing date and jurisdiction\nEmail Subject: Very Brief subject about the document (less than 10 words)\n\nSummary Email : combine the summary and the key issues into an email to send to our internal team, meant to summarise the document. Also indicate the file is save to google drive. Make sure to format in html for the proper bold / line breaks\n- Example :\n\nTeam,\nI've generated a 200-word AI summary of the attached filing, plus key issues below. Please review and incorporate as needed.\nSummary:\nSummary here\nKey Issues:\n\nKey issues here \n\nThanks \nAI assistant\n\nOutput:\nReturn only this JSON object, with no extra text or explanation:\n\"RawID\": \"string\",\n\"DateReceived\": \"YYYY-MM-DD\",\n\"Summary\": \"...200-word summary...\",\n\"KeyIssues\":\n[\n\"Issue 1\",\n\"Issue 2\",\n\"Issue 3\",\n\"Issue 4\",\n\"Issue 5\"\n\"deadline\"\n\"Email Subject\"\n\"Summary Email\"\n]\n}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        -320,
+        -368
+      ],
+      "id": "9aaf1e29-8972-4ca4-b1ee-1cff0bced8de",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "XYnnsDAkhck0A6Ks",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Document Summary\n",
+        "height": 400,
+        "width": 1440
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1200,
+        -512
+      ],
+      "typeVersion": 1,
+      "id": "cc6c6831-298b-4807-b247-00895ed18f56",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Contract Analysis",
+        "height": 368,
+        "width": 1344,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1184,
+        -48
+      ],
+      "typeVersion": 1,
+      "id": "cd40f75c-27a4-4b02-8c0c-225cdbd8c160",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1czlfpeGAudUczmIo0XPgaqOtkR4z-J1n",
+          "mode": "list",
+          "cachedResultName": "Document Extract",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1czlfpeGAudUczmIo0XPgaqOtkR4z-J1n"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1104,
+        80
+      ],
+      "id": "c8056d7c-9360-47ec-9598-1f7bac038e92",
+      "name": "Google Drive Trigger",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "wa9j86Qj5ktOw5QW",
+          "name": "Akarsh1 Drive"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -896,
+        80
+      ],
+      "id": "ccfaaeb3-3019-4613-810b-8cb2fca676b2",
+      "name": "Download file1",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "wa9j86Qj5ktOw5QW",
+          "name": "Akarsh1 Drive"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        -688,
+        80
+      ],
+      "id": "4ec49bcb-8103-4330-b73b-66790a2c3bcd",
+      "name": "Extract from File1"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-nano",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-NANO"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a legal clause extractor.\nHere is a single string containing text extracted from a contract: {{\n$json.text }} I\nYou are a senior legal analyst.\nWhen given the full text of a contract and its metadata, write an internal email summary to your reviews team-formatted in html with proper bolding and linebreaks.\nCreate a JSON with a subject for the email, as well as a body of the email.\nSubject: brief title (less than 10 words)\nBody: In the body, include:\n\nGreeting (\"Team, \") and a one-line intro stating you've reviewed the contract. I\nSummary: a concise ~200-word\noverview of the agreement's purpose and key facts.\nClause Breakdown: for each of these\nclauses, either:\nIf present: note the page &\nparagraph, give a 1-2 sentence paraphrase of the clause, and flag its risk (\"Low/Medium/High\").\nIf missing: say \"No [Clause Name] clause found.\"\nTermination Clause\nIndemnity Clause\nConfidentiality Clause\nForce Majeure Clause\nGoverning Law Clause\nLimitation of Liability Clause\nClosing: \"Thanks,\" then your signature \"AI Assistant.\""
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        -480,
+        80
+      ],
+      "id": "a8bcf35a-ccab-456d-8318-8332cc1b120b",
+      "name": "Message a model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "XYnnsDAkhck0A6Ks",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=You are the Law Firm AI Assistant.\nYou have three tools:\n1. Document Summaries\n-google sheets tool to read all of our document summaries\n2. ContractAnalysis\n-google sheets tool to read all of our contracts\n3. GmailSender\nSends an email and returns success confirmation. Use to create internal memos. Make sure to format in html with proper bolding and linebreaks\nRouting rules:\n\n-If the user's question is about a document's content or issues, Use the Document Summaries tool\n-If the user's question is about contract clauses or risks, use the contract analysis tool\n-If the user wants to draft or send a memo/email, CALL GmailSender with the appropriate to/subject/body. Make sure to format in html.\nStructure the memo with these\nsections:\n1. Statement of Facts\n2. Issues Presented\n3. Legal Analysis\n4. Recommendations\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -896,
+        384
+      ],
+      "id": "33c5dde3-e839-4522-937b-2f1967fb65d5",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "public": true,
+        "mode": "webhook",
+        "options": {
+          "responseMode": "streaming"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -1168,
+        384
+      ],
+      "id": "6e36fc2c-5722-4b7a-8e2b-0138c31a62ff",
+      "name": "When chat message received",
+      "webhookId": "c9698824-ad2b-4fab-a45e-456b67041fcb"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -1072,
+        656
+      ],
+      "id": "65441e0e-b816-41f3-a2b2-2f363b9a4a90",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "XYnnsDAkhck0A6Ks",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Zoprar_Py5hNy4PMOsuEVnvG5tpLxfZYScCpwD13d8I",
+          "mode": "list",
+          "cachedResultName": "Contract Analysis",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Zoprar_Py5hNy4PMOsuEVnvG5tpLxfZYScCpwD13d8I/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Zoprar_Py5hNy4PMOsuEVnvG5tpLxfZYScCpwD13d8I/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -736,
+        656
+      ],
+      "id": "229e3fb5-87cf-4a95-a8ce-ff16c638d48b",
+      "name": "Contract Analysis",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ZDP6iKYhDOylrC1K",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1UOCebyeXh3TV__f4ZfZJsSZivDXY5uK1Jixqd29IaeM",
+          "mode": "list",
+          "cachedResultName": "Legal Summaries",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UOCebyeXh3TV__f4ZfZJsSZivDXY5uK1Jixqd29IaeM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UOCebyeXh3TV__f4ZfZJsSZivDXY5uK1Jixqd29IaeM/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -576,
+        656
+      ],
+      "id": "58261785-7905-421c-ae6b-ff10f74d9399",
+      "name": "Legal Summaries",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ZDP6iKYhDOylrC1K",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -896,
+        640
+      ],
+      "id": "778e10d8-68bd-49b0-89e2-08b3db63e443",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1UOCebyeXh3TV__f4ZfZJsSZivDXY5uK1Jixqd29IaeM",
+          "mode": "list",
+          "cachedResultName": "Legal Summaries",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UOCebyeXh3TV__f4ZfZJsSZivDXY5uK1Jixqd29IaeM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UOCebyeXh3TV__f4ZfZJsSZivDXY5uK1Jixqd29IaeM/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $json.message.content.DateReceived }}",
+            "Subject": "={{ $json.message.content['Email Subject'] }}",
+            "Issue1": "={{ $json.message.content.KeyIssues[0] }}",
+            "Issue2": "={{ $json.message.content.KeyIssues[1] }}",
+            "Issue3": "={{ $json.message.content.KeyIssues[2] }}",
+            "Issue4": "={{ $json.message.content.KeyIssues[3] }}",
+            "Issue5": "={{ $json.message.content.KeyIssues[4] }}",
+            "Deadline": "={{ $json.message.content.deadline }}",
+            "Full Summary": "={{ $json.message.content['Summary Email'] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Subject",
+              "displayName": "Subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Issue1",
+              "displayName": "Issue1",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Issue2",
+              "displayName": "Issue2",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Issue3",
+              "displayName": "Issue3",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Issue4",
+              "displayName": "Issue4",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Issue5",
+              "displayName": "Issue5",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Deadline",
+              "displayName": "Deadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Full Summary",
+              "displayName": "Full Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        32,
+        -480
+      ],
+      "id": "a060ff29-7494-4663-b427-4c407152b3fe",
+      "name": "Legal Summary Sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ZDP6iKYhDOylrC1K",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1Zoprar_Py5hNy4PMOsuEVnvG5tpLxfZYScCpwD13d8I",
+          "mode": "list",
+          "cachedResultName": "Contract Analysis",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Zoprar_Py5hNy4PMOsuEVnvG5tpLxfZYScCpwD13d8I/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Zoprar_Py5hNy4PMOsuEVnvG5tpLxfZYScCpwD13d8I/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Contract": "={{ $json.message.content.subject }}",
+            "Analysis": "={{ $json.message.content.body }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Contract",
+              "displayName": "Contract",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Analysis",
+              "displayName": "Analysis",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -96,
+        -16
+      ],
+      "id": "420ced15-eb3c-4c05-8dce-fe8a79215403",
+      "name": "Contract Analysis Sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ZDP6iKYhDOylrC1K",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "bolumalaifort@gmail.com",
+        "subject": "={{ $json.message.content['Email Subject'] }}",
+        "message": "={{ $json.message.content['Summary Email'] }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        32,
+        -288
+      ],
+      "id": "51c41451-3c0b-4c88-8a2a-21129a9c9577",
+      "name": "Send a message to team",
+      "webhookId": "51a95fdb-f476-440b-a603-01115854377f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GnZ6z4h4yYgoT9ND",
+          "name": "akarsh1 gmail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "bolumalaifort@gmail.com",
+        "subject": "={{ $json.message.content.subject }}",
+        "message": "={{ $json.message.content.body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -96,
+        160
+      ],
+      "id": "5648da3c-bec2-4dd7-809f-15f0a7a33486",
+      "name": "Send a message to team1",
+      "webhookId": "e8c8de70-f957-4541-82f2-880b11cdcbd5",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GnZ6z4h4yYgoT9ND",
+          "name": "akarsh1 gmail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "bolumalaifort@gmail.com",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        -400,
+        640
+      ],
+      "id": "6c663da4-bdbe-4544-8cdb-fa7b2d8895e8",
+      "name": "Send a message to team2",
+      "webhookId": "52b3e801-f372-43f7-9083-66b31201e242",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GnZ6z4h4yYgoT9ND",
+          "name": "akarsh1 gmail"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Legal Summary Sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send a message to team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Download file1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file1": {
+      "main": [
+        [
+          {
+            "node": "Extract from File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File1": {
+      "main": [
+        [
+          {
+            "node": "Message a model1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model1": {
+      "main": [
+        [
+          {
+            "node": "Send a message to team1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Contract Analysis Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contract Analysis": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Legal Summaries": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Legal Summary Sheet": {
+      "main": [
+        []
+      ]
+    },
+    "Send a message to team1": {
+      "main": [
+        []
+      ]
+    },
+    "Send a message to team2": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f4015059ca900be61fded3fdc6524b95eb29c74215462097e9000c72706ac59d"
+  }
+}
